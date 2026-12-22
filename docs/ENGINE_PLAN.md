@@ -21,7 +21,7 @@ Deliver a Windows-first, hand-built C++ 2D engine whose primary operator is an A
 - `engine_graphics`: SDL-loaded OpenGL entry points and rectangle drawing.
 - `agent2d`: CLI parsing, JSON response contract, SDL window/input lifecycle, and self-test command.
 - `samples/minimal`: versioned example project, scene, and binary asset fixture.
-- `tests`: CLI integration checks; `agent2d test` covers loader, determinism, path safety, repeated runtime lifetime, and repeated SDL startup/shutdown.
+- `tests` and `src/test_support`: CLI integration checks; `agent2d test` covers loader, determinism, path safety, repeated runtime lifetime, and repeated SDL startup/shutdown.
 - `.github/workflows/ci.yml`: Windows x64 fast build/test/smoke path, test-report artifact, build timing summary, and a sanitizer job.
 
 ## CLI and diagnostics contract

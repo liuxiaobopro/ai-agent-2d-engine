@@ -66,7 +66,7 @@ engine_target_defaults(engine_graphics)
 
 add_executable(agent2d
     src/app/main.cpp
-    src/testing/self_tests.cpp
+    src/test_support/self_tests.cpp
 )
 target_compile_definitions(agent2d PRIVATE SDL_MAIN_HANDLED)
 target_link_libraries(agent2d PRIVATE engine_core engine_graphics SDL3::SDL3-static)
