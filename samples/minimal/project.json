@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "name": "Minimal 2D sample",
+  "scene": "scenes/main.json"
+}

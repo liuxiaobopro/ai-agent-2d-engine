@@ -1,0 +1,109 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast-build-test:
+    name: Configure, build, test, smoke
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure and measure clean/incremental builds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $timings = @()
+          $watch = [System.Diagnostics.Stopwatch]::StartNew()
+          cmake --preset windows-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $watch.Stop()
+          $timings += "Configure: $([math]::Round($watch.Elapsed.TotalSeconds, 2)) s"
+
+          $watch.Restart()
+          cmake --build --preset windows-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $watch.Stop()
+          $timings += "Clean build: $([math]::Round($watch.Elapsed.TotalSeconds, 2)) s"
+
+          $watch.Restart()
+          cmake --build --preset windows-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $watch.Stop()
+          $timings += "No-op incremental build: $([math]::Round($watch.Elapsed.TotalSeconds, 2)) s"
+
+          $timings | Tee-Object -FilePath build-timings.txt
+          "### Build timings`n``````text`n$($timings -join "`n")`n``````" | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Run tests and headless smoke
+        run: ctest --preset windows-debug --output-junit out/build/windows-debug/Test.xml
+
+      - name: Upload test report and build timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-report-and-build-timings
+          path: |
+            out/build/windows-debug/Test.xml
+            build-timings.txt
+          if-no-files-found: warn
+
+  address-sanitizer:
+    name: AddressSanitizer lifetime validation
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure AddressSanitizer build
+        run: cmake --preset windows-asan
+
+      - name: Build with AddressSanitizer
+        run: cmake --build --preset windows-asan
+
+      - name: Run AddressSanitizer tests
+        run: ctest --preset windows-asan --output-junit out/build/windows-asan/Test.xml
+
+      - name: Upload sanitizer test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-asan-test-report
+          path: out/build/windows-asan/Test.xml
+          if-no-files-found: warn
+
+  static-analysis:
+    name: MSVC static analysis
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure static analysis build
+        run: cmake --preset windows-analysis
+
+      - name: Build with MSVC code analysis
+        run: cmake --build --preset windows-analysis
